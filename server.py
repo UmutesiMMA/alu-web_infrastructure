@@ -15,8 +15,17 @@ class RequestHandler(BaseHTTPRequestHandler):
         try: 
             parsed_a = float(a[0])
             parsed_b = float(b[0])
+        except TypeError:
+            error =  json.dumps({"error":"Missing params: a and b must be provided"}).encode()
+            status = 400
         except ValueError:
-            error = json.dumps({"error":"a and b must be numbers"}).encode()
+            error =  json.dumps({"error":"a and b must be numbers"}).encode()
+            status=400
+        else:
+            error = None
+            status=None
+
+        if error: 
             self.send_response(400)
             self.send_header("Content-Type","application/json")
             self.send_header("Content-Length",str(len(error)))
@@ -33,10 +42,16 @@ class RequestHandler(BaseHTTPRequestHandler):
             case "multiply":
                 result = parsed_a*parsed_b
             case _:
-                result = None    
+                error = json.dumps({"error":"unsupported operation: {}".format(path_params)}).encode
+                self.send_response(400)
+                self.send_header("Content-Type","application/json")
+                self.send_header("Content-Length",str(len(error)))
+                self.end_headers()
+                self.wfile.write(error)
+                return   
 
 
-        data={"a":parsed_a,"b":parsed_b,"operation":"","result":result}
+        data={"a":parsed_a,"b":parsed_b,"operation":path_params,"result":result}
 
 
         body = json.dumps(data).encode()
